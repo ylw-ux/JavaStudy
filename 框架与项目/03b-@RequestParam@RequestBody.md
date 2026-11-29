@@ -157,14 +157,14 @@ SpringMVC 内部做的是：
 
 看这张表就清楚了：
 
-| 场景 | 前端发法 | Content-Type | 数据位置 | 后端注解 |
-|---|---|---|---|---|
-| GET 查询 | `axios.get("/user?name=zs")` | 无 | URL | `@RequestParam` |
-| GET 路径参数 | `axios.get("/user/1")` | 无 | 路径 | `@PathVariable` |
-| POST 表单 | `axios.post("/user", "name=zs&age=18")` | `application/x-www-form-urlencoded` | 请求体 | `@RequestParam` |
-| POST JSON | `axios.post("/user", {name:"zs", age:18})` | `application/json` | 请求体 | `@RequestBody` |
-| PUT JSON | `axios.put("/user", {id:1, name:"zs"})` | `application/json` | 请求体 | `@RequestBody` |
-| DELETE 路径 | `axios.delete("/user/1")` | 无 | 路径 | `@PathVariable` |
+| 场景        | 前端发法                                       | Content-Type                        | 数据位置 | 后端注解            |
+| --------- | ------------------------------------------ | ----------------------------------- | ---- | --------------- |
+| GET 查询    | `axios.get("/user?name=zs")`               | 无                                   | URL  | `@RequestParam` |
+| GET 路径参数  | `axios.get("/user/1")`                     | 无                                   | 路径   | `@PathVariable` |
+| POST 表单   | `axios.post("/user", "name=zs&age=18")`    | `application/x-www-form-urlencoded` | 请求体  | `@RequestParam` |
+| POST JSON | `axios.post("/user", {name:"zs", age:18})` | `application/json`                  | 请求体  | `@RequestBody`  |
+| PUT JSON  | `axios.put("/user", {id:1, name:"zs"})`    | `application/json`                  | 请求体  | `@RequestBody`  |
+| DELETE 路径 | `axios.delete("/user/1")`                  | 无                                   | 路径   | `@PathVariable` |
 
 所以：
 

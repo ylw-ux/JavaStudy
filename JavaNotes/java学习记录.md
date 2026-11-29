@@ -1,8 +1,9 @@
 基本变量 采用和C语言差不多的方式，java为强类型语言
 **基础注意的点**
-# 数据类型 变量名 = 值；
+**基本格式：数据类型 变量名 = 值；**
 ```
-整数型： byte short int long        * 浮点：float double  
+整数型：byte short int long
+浮点：float double  
 字符：char  
 布尔：boolean  
 引用类型：字符串：String 类 接口 数组  
@@ -10,7 +11,7 @@
 int num;会报错 必须初始化  
 long l = 768678689868L; 最后要加L  
 加号 math计算 字符拼接 强制转换  
-字符相加 计算ascll码值  
+字符相加 计算的是 ASCII 码值  
 char c1 = 'a';  
 char c2 = 'b';  
 System.out.println(c1+c2);
@@ -56,8 +57,8 @@ public class OPT_three_fun {
 
 ## 打印输出
 ```java
-public class class {  
-  public static void main(){
+public class PrintDemo {  
+  public static void main(String[] args) {
 	  //输出要调用方法 快捷键 sout ,println型输出会暂用这一行余下的所有空格  print则正常连接
 	  System.out.println("Hi");
 	  System.out.print("不占一行");
@@ -70,6 +71,8 @@ public class class {
 ## 输入又叫扫描 
 [[#类|引到后面类的具体学习]]
 ```java
+import java.util.Scanner;
+
 //需要一个方法的创建
 Scanner sc = new Scanner(System.in);
 int a = sc.nextInt();
@@ -81,14 +84,16 @@ int a = sc.nextInt();
 
 ```java
   
+import java.util.Arrays;
+
 public class ArrayPra {  
   
-    public static void main() {  
+    public static void main(String[] args) {  
   
         //    数组初始化  
         int arr1[] = new int[]{1,2,3,4,5};  
         int arr2[] = new int[7];  
-        String str1[]  = new String[]{"hhh","jfs","788",999};  
+        String str1[]  = new String[]{"hhh","jfs","788","999"};  
         int[] arr3 ={2,3,4,5,5};  
 //    长度是固定的对元素进行修改  不能进行增删---创建新的数组  
 //    索引 不能超出范围 越界异常  
@@ -111,11 +116,11 @@ public class ArrayPra {
 定义数值长度：int group [ ] = new int [10];
 初始化数据：String i[] = new String []{"hihao","jjj","lll"};
 初始化数据 只可以和定义数据类型一致
-或者直接定义数据：int j[] ={1,3,4,2}
+或者直接定义数据：int j[] ={1,3,4,2};
 
 
 数组长度，数组名.length
-区分：c--数组名.length  ; py:--len(数组名)
+区分：Java 是 数组名.length；Python 是 len(数组名)
 
 ## 字符串
 
@@ -126,7 +131,7 @@ public class ArrayPra {
 ```java
 int [] lll = {9,8,77,7};
 for(int i = 0;i<lll.length;i++){
-	System.out.println(arr1[i]);  
+	System.out.println(lll[i]);  
 }
 ```
 
@@ -159,8 +164,8 @@ public class LISTSHOW {
         System.out.println("I like "+name+"His age is "+ age);  
     };
     
-    public void like2(String name,int age){  
-	    System.out.println("I like "+name+"His age is "+ age);  
+    public void like2(String name,int age){
+	    System.out.println("I like "+this.name+"His age is "+ this.age);  
 	}
 	//这两个方法有什么区别呢，来看原图
 }
@@ -172,7 +177,7 @@ public class LISTSHOW {
 ![[Pasted image 20260531002920.png]]
 ```java
 public class LISTSHOWTEST  extends LISTSHOW{  
-    static void main() {  
+    public static void main(String[] args) {  
         LISTSHOW show = new LISTSHOW();  
         show.like2("jey",33);  
     }  
@@ -198,7 +203,7 @@ public class LISTSHOWTEST  extends LISTSHOW{
 
 ```java
 public class LISTSHOWTEST  {  
-    static void main() {  
+    public static void main(String[] args) {  
     // 类名 实例名(这个你自己随便取) = new 类名();
         LISTSHOW show = new LISTSHOW(); 
         //通过实例来调用方法 
@@ -236,7 +241,7 @@ public class LISTSHOW {
     public LISTSHOW() {  
     } //这是一个无参构造器  
 
-    public OPT_three_fun(String name,int age){  
+    public LISTSHOW(String name,int age){  
         this.name = name;  
         this.age = age;  
     } //这是一个有参构造器  
@@ -277,17 +282,21 @@ public class LISTSHOW {
 父类（超类）见上
 ```java
 public class LISTSHOWTEST  extends LISTSHOW{  
-    static void main() {  
-		int age = 20;
-        LISTSHOW show = new LISTSHOW();  
-        show.like();  
-        public void num(){
-	        int age = 30
-	        System.out.println(age);//30
-	        System.out.println(this.age);//20
-	        System.out.println(super.age);//10
-        }
-    }  
+
+    // 子类自己的成员变量
+    int age = 20;
+
+    public void num(){
+        int age = 30;                        // 局部变量
+        System.out.println(age);             // 30
+        System.out.println(this.age);        // 20  （本类的成员变量）
+        System.out.println(super.getAge());  // 10  （父类 age 是 private，只能通过 getAge() 访问）
+    }
+
+    public static void main(String[] args) {
+        LISTSHOWTEST show = new LISTSHOWTEST();
+        show.num();   // print: 30 20 10
+    }
 }
 ```
 继承的特性在我们创建子类的实例的时候才能体现
@@ -301,9 +310,9 @@ public class LISTSHOWTEST  extends LISTSHOW{
 即调用其父类的对象
 ```java
 public class text {  
-    static void main() {  
+    public static void main(String[] args) {  
         LISTSHOWTEST show = new LISTSHOWTEST();  
-        show.num()
+        show.num();
         // print: 30 20 10 
     }  
   
@@ -334,7 +343,7 @@ public interface ListImg {
 
 **重写** 重写是面向对象编程中的概念，通常发生在**子类与父类**之间。子类保留父类方法的**方法名和参数列表**，但**重新实现方法内容**，以覆盖父类的行为。
 
-方法重写是为了什么，就是字面意识，新构建一个子类中的方法（和父类重名的方法),规定这个方法怎么做。以后通过实例调用方法就采用这个新的方法，当然方法重构只是一种思想，你也可以不这么做（就会采用父类中的原来的方法），我们这么做也只是为了实际编程需要来进行。
+方法重写是为了什么，就是字面意识，新构建一个子类中的方法（和父类重名的方法),规定这个方法怎么做。以后通过实例调用方法就采用这个新的方法，当然方法重写只是一种思想，你也可以不这么做（就会采用父类中的原来的方法），我们这么做也只是为了实际编程需要来进行。
 
 ***是人使用语法，而不是语法使用人***
 
@@ -348,7 +357,7 @@ Alt+insert
 
 II. 对于接口来所的方法重写
 
-方法重写对于接口来说是必须的，因为接口中只可以都是无返回值的抽象方法，所以在imp接口的类中必须重写方法
+方法重写对于接口来说是必须的，因为接口中的抽象方法没有方法体，所以在imp接口的类中必须重写方法
 ![[Pasted image 20260531005759.png|579]]
 在载入我们的接口后，放在最后面，使用ALT+enter快捷方式重写方法（当然，你也可以自己敲）
   ![[Pasted image 20260531010514.png|543]]
@@ -360,7 +369,7 @@ II. 对于接口来所的方法重写
 
 在代码的维护中，会有多次迭代，而多态就是为了方便维护
 以父类或者接口作为实例可访问的类型 
-Parent p = new son();
+Parent p = new Son();
 p.method();
 对于右边的子类具体是什么，不确定的，但是都会去使用同一个方法method
 父类或者接口只是一个空壳子，还是要在子类里重写方法
@@ -403,10 +412,9 @@ public class live  {
 ```java
 //实现类
 public class text {  
-    static void main() {
+    public static void main(String[] args) {
 	    //用方法类的写法  
         live live = new live();  
-        People p1 = new teacher();  
         live.live(new teacher()); 
         People p1 = new teacher();
         
@@ -453,17 +461,17 @@ public void dress() {
 实现时
 ```java
 public class text {  
-    static void main() {  
+    public static void main(String[] args) {  
         cloth d = new dress();
     }  
 }
 
 ```
 
-**匿名内部类
+**匿名内部类**
 ```java
 public class text {  
-    static void main() {  
+    public static void main(String[] args) {  
         cloth d = new cloth(){ //这里
 	        @Override 
 			public void dress() { 
@@ -479,7 +487,7 @@ Lambda表达式
 Lambda 只认「单方法接口」，别的一概不认！
 ```java
 public class text {  
-    static void main() {  
+    public static void main(String[] args) {  
         cloth d = ()-> System.out.println("I like dress"); //这里 
         d.dress();
     }  
@@ -501,7 +509,7 @@ try{
 	可能出现异常情况的代码,代码运行时就正常执行try的内容
 }catch(异常类名 变量名){
 	//如果出现了对应异常，就执行开启的内容，变量名一般为e
-}final{
+}finally{
 	//最终一定会执行的代码
 }
 ```
@@ -525,6 +533,39 @@ try {
 ```
 **throw**  : 抛出异常
 抛出后会执行捕获（catch）这个异常的相关代码。
+
+**示例：throw 抛出 → 被 catch 捕获**
+
+```java
+public class ThrowDemo {
+
+    public static void main(String[] args) {
+        int age = 15;
+
+        try {
+            // 1. 条件不满足时，主动抛出异常
+            if (age < 18) {
+                throw new RuntimeException("年龄不满 18 岁，不能报名");
+            }
+            System.out.println("报名成功");   // 抛出后这句不会执行
+        } catch (RuntimeException e) {
+            // 2. 谁抛出的，就执行对应 catch 里的代码
+            System.out.println("捕获到异常：" + e.getMessage());
+        }
+
+        System.out.println("catch 后面的代码继续执行");
+    }
+}
+```
+
+运行结果：
+```
+捕获到异常：年龄不满 18 岁，不能报名
+catch 后面的代码继续执行
+```
+
+> 如果把 try/catch 去掉，异常没人捕获，JVM 会打印异常堆栈并**终止程序**（正常情况见上面的 catch，程序会继续往下走）。
+
 **throws**：[[#throws IOException|实例]]
 **throws**关键字用于方法声明中，用来指明该方法可能会抛出的异常类型。当一个方法可能会产生某种异常，但并不希望在当前方法中处理这个异常，而是希望调用这个方法的上层代码来处理时，就会在方法声明时使用**throws**。这样，任何调用该方法的代码都必须考虑到异常处理的问题。**throws**后面可以跟多个异常类型，用逗号分隔。
 **throws**表示这个方法可能会抛出异常，需要调用者来处理或者继续声明抛出，而**throw**则是在方法内部当检测到特定条件时，主动抛出一个异常
@@ -536,19 +577,101 @@ try {
 会有一个新的Java文件，然后里面默认是一个public的类
 然后在main Class里面就可以去直接调用它了。
 
+**示例：自定义异常（两个文件放同一个包/同一个目录下）**
+
+文件 1 `AgeException.java`：
+
+```java
+// 继承 RuntimeException：运行时异常，调用处不强制写 throws
+public class AgeException extends RuntimeException {
+
+    public AgeException() {
+        super();
+    }
+
+    public AgeException(String message) {
+        super(message);   // 提示信息交给父类，e.getMessage() 能取到
+    }
+}
+```
+
+文件 2 `AgeTest.java`（main 所在的类，同一个包，直接就能用）：
+
+```java
+public class AgeTest {
+
+    public static void checkAge(int age) {
+        if (age < 0 || age > 150) {
+            throw new AgeException("年龄不合法：" + age);   // 抛自定义异常
+        }
+        System.out.println("年龄合法：" + age);
+    }
+
+    public static void main(String[] args) {
+        checkAge(20);          // 正常，不抛异常
+
+        try {
+            checkAge(-5);      // 抛出 AgeException
+        } catch (AgeException e) {
+            System.out.println("捕获自定义异常：" + e.getMessage());
+        }
+    }
+}
+```
+
+运行结果：
+```
+年龄合法：20
+捕获自定义异常：年龄不合法：-5
+```
+
+> 如果改成 `extends Exception`（受检异常），`checkAge` 就必须写 `throws AgeException`，调用处也一定要 try/catch 或者继续往上 throws。
+
+
 
 # 集合
+##  认识集合
+
 集合与数组类似，也是一种**容器**，用于装数据。
 假如我们在制作一个用户注册或者图书管理系统，哦，我们肯定要对每一个用户或者每一本书进行存储，那这时一般的思路是定义一个类user/book。
 那对于这每一个类，我们其实也可以把它们存储起来，我们把提供这些存储的东西叫集合。
 
 集合的大小不固定，启动后可以动态变化，类型也可以选择不固定。
-集合非常适合做元素个数不确定，且要进行增删操作的业务场景。 集合还停工了许多丰富好用的功能，而数组的功能比较单一。
-![[Pasted image 20260826155804.png]]
+集合非常适合做元素个数不确定，且要进行增删操作的业务场景。 集合还提供了许多丰富好用的功能，而数组的功能比较单一。
 **Collection单列集合，每个元素（数据）只包含一个值。**
 **Map双列集合，每个元素包含两个值（键值对）。**
 
-![[Pasted image 20260826155857.png]]
+Collection 与 Map 是两套体系，下面是 Collection 的继承结构（接口/实现类只是图示区分）：
+
+```
+集合
+├─ Collection（单列集合）：每个元素只存一个值       例：张三、李四、王五
+└─ Map（双列集合）：每个元素存一对键值              例：张三-北京、李四-上海、王五-南京
+```
+
+```
+Collection（接口）
+├─ List（接口）
+│  ├─ ArrayList（实现类）
+│  ├─ LinkedList（实现类）
+│  └─ Vector（实现类，老版本，基本不用了）
+└─ Set（接口）
+   ├─ HashSet（实现类）
+   │  └─ LinkedHashSet（实现类）
+   └─ TreeSet（实现类）
+```
+
+**Collection 集合的特点**
+
+- **List 系列**（ArrayList、LinkedList）：添加的元素**有序、可重复、有索引**（有序 = 就是加入集合的先后顺序）
+- **Set 系列**：添加的元素**无序、不重复、无索引**
+  - `HashSet`：无序、不重复、无索引
+  - `LinkedHashSet`：**有序**、不重复、无索引
+  - `TreeSet`：按大小**默认升序排序**、不重复、无索引
+
+为什么 List 是有序的？
+- `ArrayList`：底层是数组，按索引顺序插入
+- `LinkedList`：底层是双向链表，插入时默认调用 `linkLast()`，按链表先后顺序追加
 举个例子：
 ```java
 //像之前讲的一样，创建一个类
@@ -579,7 +702,7 @@ public class Main {
     }
 
 ```
-因为main方法是一个静态方法，所以我们创建一个全局的array list集合,用它来存储我们的每一本书。
+因为 main 方法是静态方法，访问不了实例字段，所以把集合写成**类级别的静态字段**（`private static final List<Books> bookList`），用它来存我们每一本书。
 集合里面有很多方法，包括一些删除，长度，判空，添加，移动，包含什么的
 ## prase,读取数据
 **1.“parse”到底是什么意思？**
@@ -589,10 +712,12 @@ public class Main {
 但是对于整数或者浮点数之类的
 `scanner.nextInt();`
 `scanner.nextDouble();`
-这些方法，如果我们在输入完之后进行回车，那这个回车占位符并不会被读掉，假如我们要连续读取，要读取int什么的，程序就会一直接到保留的那个回车，有可能会导致程序卡死。
-但是用nextLine就不会有这种顾虑。
+这些方法有个坑：输入完数字按回车，回车（换行符）会留在输入缓冲里，`nextInt()` 并不会把它读走。
+接着再调 `nextInt()` 一般没事（它会自动跳过空白），但如果紧接着用 `nextLine()` 读，就会读到一个**空字符串**。
+另外，输入的根本不是数字时，`nextInt()` 抛的是 `InputMismatchException`，并不是“程序卡死”。
+所以更推荐统一用 `nextLine()` 先拿到字符串，需要数字再自己 `parse`（下面就按这个思路）。
 ---
-而且假如我们规定一个退出的标志，叫brake，用户输入这个就会退出。
+而且假如我们规定一个退出的标志，比如用户输入字符串 `break` 就退出。
 那我们怎么样同时去接收可能的整数或者字符串呢。
 我们就可以先用next line去接收字符串，把它存在第一个变量里，先对这个字符串判断是不是break。
 然后再去用第二个变量就是，parse过的第一个变量，此时它变成了整数，去进行后续的数字判断
@@ -656,7 +781,17 @@ String result = stringBox.getContent(); // 注意：这里不需要强制转型�
 Box<Integer> intBox = new Box<>();
 intBox.setContent(123); // 自动装箱
 ```
-![[Pasted image 20260826163516.png]]
+**第二部分：类型通配符 `?`（未知类型）**
+
+`?` 代表未知的某种类型。它不能像 `T` 那样当“变量”反复使用，主要用在方法参数上，用来限制泛型类型的范围。三种形态（面试常考）：
+
+| 写法 | 名称 | 含义 | 类比 |
+| --- | --- | --- | --- |
+| `<?>` | 无界通配符 | 类型未知，可以是任何类型 | 不管装啥，只要是盒子就行 |
+| `<? extends T>` | 上界通配符 | 必须是 T 本身或 T 的子类（上限是 T） | 盒子里装的是水果（Fruit）或苹果（Apple） |
+| `<? super T>` | 下界通配符 | 必须是 T 本身或 T 的父类（下限是 T） | 盒子里装的是苹果（Apple）或水果（Fruit） |
+
+一句话记忆：**extends 只能读、super 只能写**（PECS：Producer extends, Consumer super）。
 ```java
 // 1. 无界通配符：只读，不能写（除了 null）
 public void printList(List<?> list) {
@@ -685,8 +820,186 @@ public void addIntegers(List<? super Integer> list) {
     Object obj = list.get(0); // 只能当 Object 取
 }
 ```
+##  迭代器
+
+在C语言中，我们通常是采用for循环或者while来遍历我们的数组或者链表
+但是在面向对象的语言中，我们的存储方式通常是经过高度包装的、抽象过的。嗯，它的底层可能是各种不同的存储，比如链表数或者数组等等。
+如果每次我遍历的时候都要写一套各自对应的遍历方式，就非常麻烦，所以我们进行一个便利的统一包装，把它叫做迭代器。
+使用迭代器可以对底层不同数据结构的存储进行遍历。
+---
+回看我们之前的存储书籍的例子
+```java
+Iterator<Books> iterator = bookList.iterator();  
+Books targetBook = null;  
+while(iterator.hasNext()){  
+    Books b = iterator.next();               // 先取出来，下面复用，千万别再调一次 next()
+    if(b.getBookid().equals("目标书籍")){  
+        targetBook = b;  
+        break;  
+    }  
+}
+```
+我们可以定义迭代器对我们的那个Arraylist的集合进行遍历迭代
+迭代器初始指向我们数据结构的头节点的前面一个。
+所以我们用hasnext进行判断，而此时的next正好也就是第一个
+后续同理
 ## 集合的遍历
-![[Pasted image 20260829153103.png]]
+List 集合：有索引、存取有序、可重复；`ArrayList` 底层是数组（查询快、增删慢），`LinkedList` 是双向链表（增删快、查询慢，另有专门操作首尾的方法）。
+Set 集合：无索引、存取无序、不可重复。
+
+**遍历集合的方法有 5 个**（括号里是适用的集合）：
+
+1. **迭代器 Iterator**（List、Set）
+2. **列表迭代器 ListIterator**（只有 List）
+3. **增强 for**（List、Set）
+4. **普通 for**（只有 List）
+5. **forEach + Lambda**（List、Set，JDK 8 起）
+
+下面的例子都基于这一个集合：
+
+```java
+List<String> list = new ArrayList<>();
+list.add("苹果");
+list.add("香蕉");
+list.add("橙子");
+```
+
+### ① 迭代器 Iterator（List、Set 都能用）
+
+```java
+Iterator<String> it = list.iterator();
+while (it.hasNext()) {
+    String s = it.next();        // 一次循环只调用一次 next()
+    System.out.println(s);
+}
+```
+
+- 迭代器一开始指向第一个元素**前面**的位置，`hasNext()` 判断后面还有没有，`next()` 才真正往下走一格并取出元素。
+- **坑**：别在 `if` 条件里再写一个 `next()`（比如 `iterator.next().getXxx().equals(...)` 之后又 `targetBook = iterator.next()`），那样每轮会跳过一个元素，末尾还会抛 `NoSuchElementException`。
+- 遍历过程中要删除元素，只能用 `it.remove()`（见后面「迭代器」一节）。
+
+### ② 列表迭代器 ListIterator（只有 List 能用）
+
+```java
+ListIterator<String> lit = list.listIterator(list.size()); // 从末尾开始，倒着走
+while (lit.hasPrevious()) {
+    System.out.println(lit.previous());
+}
+```
+
+比 Iterator 多了：`hasPrevious()` / `previous()`（双向遍历）、`set()`（改当前元素）、`add()`（在当前位置插入）。
+
+### ③ 增强 for（List、Set 都能用）
+
+```java
+for (String s : list) {
+    System.out.println(s);
+}
+```
+
+最省事的只读写法，底层就是迭代器。**遍历过程中不能增删元素**，否则抛 `ConcurrentModificationException`。
+
+### ④ 普通 for（只有 List 能用）
+
+```java
+for (int i = 0; i < list.size(); i++) {
+    System.out.println(list.get(i));
+}
+```
+
+需要索引、想倒着走、或者按下标修改元素时用它。**LinkedList 千万别这么写**：`get(i)` 每次都要从头（或尾）找，单次 O(n)，整体退化成 O(n²)，这种时候用增强 for 或迭代器。
+
+### ⑤ forEach + Lambda（List、Set 都能用，JDK 8 起）
+
+```java
+list.forEach(s -> System.out.println(s));
+
+// 也可以写成方法引用
+list.forEach(System.out::println);
+```
+
+代码最短，底层还是迭代器；同样**不能在遍历里增删集合元素**。
+
+### 完整示例（五种一起跑一遍）
+
+```java
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.ListIterator;
+
+public class TraverseDemo {
+
+    public static void main(String[] args) {
+        List<String> list = new ArrayList<>();
+        list.add("苹果");
+        list.add("香蕉");
+        list.add("橙子");
+
+        // ① 普通 for
+        System.out.println("① 普通 for：");
+        for (int i = 0; i < list.size(); i++) {
+            System.out.println("   " + list.get(i));
+        }
+
+        // ② 增强 for
+        System.out.println("② 增强 for：");
+        for (String s : list) {
+            System.out.println("   " + s);
+        }
+
+        // ③ 迭代器：顺带安全删除“香蕉”
+        System.out.println("③ Iterator（删掉香蕉）：");
+        Iterator<String> it = list.iterator();
+        while (it.hasNext()) {
+            String s = it.next();
+            if (s.equals("香蕉")) {
+                it.remove();                 // 迭代器自己的删除方法
+            } else {
+                System.out.println("   " + s);
+            }
+        }
+        System.out.println("   删完剩下：" + list);
+
+        // ④ 列表迭代器：倒着走
+        list.add("葡萄");
+        System.out.println("④ ListIterator（倒着走）：");
+        ListIterator<String> lit = list.listIterator(list.size());
+        while (lit.hasPrevious()) {
+            System.out.println("   " + lit.previous());
+        }
+
+        // ⑤ forEach + Lambda
+        System.out.println("⑤ forEach + Lambda：");
+        list.forEach(s -> System.out.println("   " + s));
+    }
+}
+```
+
+运行结果：
+
+```
+① 普通 for：
+   苹果
+   香蕉
+   橙子
+② 增强 for：
+   苹果
+   香蕉
+   橙子
+③ Iterator（删掉香蕉）：
+   苹果
+   橙子
+   删完剩下：[苹果, 橙子]
+④ ListIterator（倒着走）：
+   葡萄
+   橙子
+   苹果
+⑤ forEach + Lambda：
+   苹果
+   橙子
+   葡萄
+```
 
 # 装箱
 刚刚学习完集合，但是其实集合有一个很大的问题:集合，比如Arraylist这类集合，它里面只能装对象，不能装基本类型。只能装对象（`Integer`、`Double`）。
@@ -708,32 +1021,11 @@ Java 是“万物皆对象”的语言，但 **`int`、`double`、`boolean` �
 scores.add(100);         // 这里发生了自动装箱（int 100 -> Integer）
 scores.add(200);
 
-int scaore = scores.get(0); // 这里发生了自动拆箱（Integer -> int）
+int firstScore = scores.get(0); // 这里发生了自动拆箱（Integer -> int）
 System.out.println(firstScore); // 输出 100  
  ```
 
-# 迭代器
 
-在C语言中，我们通常是采用for循环或者while来变异我们的数组或者链表
-但是在面向对象的语言中，我们的存储方式通常是经过高度包装的、抽象过的。嗯，它的底层可能是各种不同的存储，比如链表数或者数组等等。
-如果每次我便利的时候都要写一套各自对应的便利方式，就非常麻烦，所以我们进行一个便利的统一包装，把它叫做迭代器。
-使用迭代器可以对底层不同数据结构的存储进行遍历。
----
-回看我们之前的存储书籍的例子
-```java
-Iterator<Books> iterator = bookList.iterator();  
-Books targetBook = null;  
-while(iterator.hasNext()){  
-    if(iterator.next().getBookid().equals("目标书籍")){  
-        targetBook = iterator.next();  
-        break;  
-    }  
-}
-```
-我们可以定义迭代器对我们的那个Arraylist的集合进行遍历迭代
-迭代器初始指向我们数据结构的头节点的前面一个。
-所以我们用hasnext进行判断，而此时的next正好也就是第一个
-后续同理
 
 ---
 Java 里的“流（Stream）”其实指两个完全不同的东西：
