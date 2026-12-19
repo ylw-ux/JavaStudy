@@ -1,16 +1,38 @@
-服务器接收请求，转换为json格式，给客户端
+
+# Spring MVC 简介
+
+**Spring MVC** 是基于 Servlet API 的原始 Web 框架，自 Spring Framework 初始版本起便已包含其中。其正式名称为 **Spring Web MVC**，来源于其模块名称  _spring-webmvc_ ，但通常简称为 **Spring MVC**。
+
+Spring MVC 提供了一个强大的 **Model-View-Controller (MVC)** 架构，用于构建灵活且可扩展的 Web 应用程序。它通过将请求处理逻辑、视图渲染和模型数据分离，简化了 Web 应用的开发和维护。
+
+## 核心组件
+
+**DispatcherServlet** ：
+ Spring MVC 的核心，它充当前端控制器，负责将 HTTP 请求分发到适当的处理器（如控制器）。它还支持拦截器、视图解析器和异常处理等功能。
+**控制器** ：
+处理用户请求的核心部分。Spring MVC 支持基于注解的控制器（如 _@Controller_ 和 _@RequestMapping_），使开发更加直观和简洁。
+**视图技术** ：
+提供了多种视图解析器支持（如 JSP、Thymeleaf、FreeMarker），以便将模型数据渲染为用户界面。
+**HTTP 消息转换** ：
+是 Spring MVC 的一大亮点，它通过 _HttpMessageConverter_ 自动将请求和响应数据转换为 JSON、XML 等格式。
+
+## 特性与功能
+
+Spring MVC 支持异步请求处理、跨域资源共享（CORS）、HTTP 缓存、错误响应处理等现代 Web 应用的关键功能。
+它还提供了与安全框架（如 Spring Security）的无缝集成，确保 Web 应用的安全性。
+
 # 服务器
 
 **什么是Web服务器**
 Web服务器是一个应用程序（软件），对 HTTP协议的操作进行封装，使得程序员不必直接对协议进行操作，让Web开发更加便捷。主要功能是“提供网上信息浏览服务”
 - Web服务器:负责解析 HTTP 协议，解析请求数据，并发送响应数据
 - 浏览器按照HTTP协议发送请求和数据，后台就需要一个Web服务器软件来根据HTTP协议解析请求和数据，然后把处理结果再按照HTTP协议发送给浏览器
-- Web服务器软件有很多，我们课程中将学习的是目前最为常用的==Tomcat==服务器
+- Web服务器软件有很多，我们将学习的是目前最为常用的==Tomcat==服务器
 
+本文做的事情就是，客户端发送请求，服务器接收请求，做处理，得到回复结果，封装结果，结果转换为json格式，返回给客户端
 
-
-# 初步创建连接
-1. 创建web工程（Maven结构）√
+# 1 初步创建连接
+1. 创建web工程（Maven结构）
 2. 导入坐标（boot整合SpringMVC） 
 3. 在springboot中 只需要引入依赖
 ```xml
@@ -51,11 +73,14 @@ public class TestController {
 5. 设置请求映射（配置映射关系）
 6. 将SpringMVC加载到Tomcat容器中
 
+# 重要注解
+
 | 注解                      | 作用                                                      | 位置                                        | 例                                                                                                                                                         |
 | ----------------------- | ------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | @Controller             | 注册Bean                                                  | 类上                                        | @Controller<br>public class UserController {<br>}                                                                                                         |
 | @RequestMapping（“映射路径”） | 设置映射路径为，即外部访问路径                                         | 方法上/其实@RequestMapping注解还可以写到类上面，笔记后面会介绍到。 | @RequestMapping("/save")<br>public void save(){<br>    System.out.println("user save ...");<br>}                                                          |
 | @ResponseBody           | **该方法的返回值将直接作为 HTTP 响应体（Body）返回给浏览器**，而不是作为“视图名称”去查找页面。 | 当前（类下所有）方法的响应内容就是返回值，无需解析                 | @RequestMapping("/save")<br>@ResponseBody<br>public String save(){<br>    System.out.println("user save ...");<br>    return "{'info':'springmvc'}";<br>} |
+
 
 # 静态资源调用
 ![[Pasted image 20261008184201.png]]
@@ -145,7 +170,7 @@ test.html
 </html>
 ```
 
-#  前端发送请求
+# 前端发送请求
 ##  先搞清楚：浏览器发请求的三种方式
 1. 地址栏输入 URL
 - 浏览器发 GET 请求
@@ -254,6 +279,8 @@ public class Userpra1 {
 }
 ```
 
+
+# @ResponseBody在Java中的的多种接收类型
 **@ResponseBody** 是一个用于 Spring MVC 框架中的注解，主要用于将控制器方法的返回值直接写入 HTTP 响应体中，而不是将其解析为视图路径。这个注解通常用于异步获取数据的场景，例如通过 AJAX 请求获取 JSON 或 XML 数据。
 
 主要作用
@@ -327,7 +354,7 @@ public class TestController {
     }
 ```
 Tips：前端请求参数名要和后端的形参对应，不然出错
-### 重要辨别：
+# 重要辨别：再谈@RequestBody和@RequestParam
 @RequestBody和@RequestParam不是和post和get对应，而是和前端发送的数据类型对应
 [[03b-@RequestParam@RequestBody]]
 
@@ -396,3 +423,4 @@ public class REESTcontroller2 {
     <artifactId>spring-boot-devtools</artifactId>  
 </dependency>
 ```
+大约每8秒扫描编译一次项目，改代码记得暂停编译，不然页面会一直跳到报错的地方。

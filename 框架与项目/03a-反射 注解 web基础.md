@@ -1,8 +1,215 @@
-搞懂三件事：
+
+这一块是 **JVM 的入门**，当做扩展，但是面试和框架源码里常见。
+# 类加载器
+
+```
+java 文件 ──编译──▶ class 文件 ──运行──▶ 虚拟机
+                       │
+                       └──── 类加载器 ────▶ 内存
+```
+
+也就是说：**`.class` 文件（Java类文件，就是你写的代码文件）本身躺在硬盘上，是"类加载器"把它搬进内存、变成 JVM 能用的类**。
+
+## 一、先搞清楚：类是怎么被"请"进内存的
+
+`.java` 文件编译成 `.class` 字节码，JVM 要把它读进内存、校验、准备、初始化，最后才能 new 对象。整个过程叫**类的生命周期**：
+
+```
+  .class 文件（硬盘/网络/jar 包里）
+     │
+  ① 加载（Loading）
+     │   把字节流读进来，在堆里生成一个 java.lang.Class 对象（反射的入口）
+     │
+  ② 链接（Linking）
+     ├─ 验证（Verification）：class 文件格式对不对、字节码合不合法、会不会搞坏 JVM
+     ├─ 准备（Preparation）：给静态变量分配内存，赋"零值"（0 / false / null）
+     └─ 解析（Resolution）：把符号引用换成直接引用（"java/lang/String" 这种字符串 → 内存地址）
+     │
+  ③ 初始化（Initialization）
+     │   执行 <clinit>()：静态变量赋真值 + 静态代码块，父类先于子类
+     │
+  ④ 使用
+     │
+  ⑤ 卸载（只有对应的 ClassLoader 被回收，类才会被卸载）
+```
+
+### 准备阶段的坑
+
+```java
+public static int a = 10;              // 准备阶段 a = 0，到了初始化阶段才变成 10
+public static final int B = 20;        // 编译期常量，直接进常量池，准备阶段就是 20
+public static final Integer C = 30;    // 不是编译期常量（要 new），准备阶段是 null
+```
+
+### 什么时候会触发"初始化"（主动使用）
+
+1. `new` 对象、调用静态方法、访问静态字段（`final` 编译期常量除外）
+2. **反射**：`Class.forName("...")`
+3. **子类初始化前，先初始化父类**
+4. 启动类：`main` 方法所在的类
+5. `MethodHandle`、动态语言支持
+
+**不会触发初始化的情况**：
+
+- 通过子类访问父类的静态字段 → 只初始化父类
+- `Bean[] arr = new Bean[10];` → 只创建数组对象，不初始化 Bean 类
+- 访问 `final` 编译期常量 → 编译时已经内联了，连类都不加载
+
+## 二、有哪几种类加载器
+
+JDK 9 之后（模块化以后）是这三层：
+
+| 加载器 | 加载什么 | Java 里怎么表示 |
+| --- | --- | --- |
+| **Bootstrap**（启动类加载器） | `JAVA_HOME/lib` 下的核心类，如 `String`、`Object`、`ArrayList` | **C++ 实现，Java 里拿到的是 `null`** |
+| **Platform**（平台类加载器） | `JAVA_HOME/lib` 下的扩展模块（JDK 9 前叫 Extension） | `jdk.internal.loader.ClassLoaders$PlatformClassLoader` |
+| **App**（应用/系统类加载器） | classpath 下我们自己写的类、第三方 jar | `jdk.internal.loader.ClassLoaders$AppClassLoader` |
+| 自定义加载器 | 自己决定从哪加载（网络、加密文件、热部署） | 继承 `ClassLoader`，重写 `findClass` |
+
+用代码把链条打印出来：
+
+```java
+public class LoaderDemo {
+    static {
+        System.out.println("[LoaderDemo 静态代码块执行] 类初始化了");
+    }
+
+    public static void main(String[] args) throws Exception {
+        ClassLoader cl = LoaderDemo.class.getClassLoader();
+        int i = 0;
+        while (cl != null) {
+            System.out.println("第" + (++i) + "层：" + cl);
+            cl = cl.getParent();
+        }
+        System.out.println("String 的加载器：" + String.class.getClassLoader());
+    }
+}
+```
+
+实测输出：
+
+```
+[LoaderDemo 静态代码块执行] 类初始化了
+第1层：jdk.internal.loader.ClassLoaders$AppClassLoader@105be200
+第2层：jdk.internal.loader.ClassLoaders$PlatformClassLoader@14dad5dc
+String 的加载器：null
+```
+
+到 `null` 就是到顶了 —— Bootstrap 是 C++ 写的，Java 里没有对象能代表它，所以返回 `null`。
+
+## 三、双亲委派（重点）
+
+### 1. 流程
+
+```
+来一个"加载 X 类"的请求
+   │
+   ├─ 缓存里已经有了？→ 直接返回
+   ├─ 有父加载器？→ 先让父加载器去加载（一路往上委派到 Bootstrap）
+   └─ 父加载器都加载不了（抛 ClassNotFoundException）→ 才轮到自己 findClass
+```
+
+一句话：**先往上问，父亲不行才自己上**。
+
+### 2. 为什么要这样
+
+1. **安全**：你自己写个 `java.lang.String` 想替换核心类？Bootstrap 会先生效，直接用真的 String，你的假类根本加载不进来。
+2. **避免重复加载**：同一个类在父子链路里只会被加载一次，节省内存、保证 Class 对象唯一。
+
+### 3. 代码验证
+
+```java
+ClassLoader myLoader = new ClassLoader(LoaderDemo.class.getClassLoader()) { };
+Class<?> c = myLoader.loadClass("InitDemo");
+System.out.println("自定义加载器的父：" + myLoader.getParent());
+System.out.println("InitDemo 最终由谁加载：" + c.getClassLoader());
+```
+
+实测输出：
+
+```
+自定义加载器的父：jdk.internal.loader.ClassLoaders$AppClassLoader@105be200
+InitDemo 最终由谁加载：jdk.internal.loader.ClassLoaders$AppClassLoader@105be200
+```
+
+虽然是用"自定义加载器"调的 `loadClass`，但最后还是父加载器 App 加载的 —— 这就是双亲委派。
+
+### 4. 什么时候"打破"双亲委派
+
+也不是绝对不能用，有些场景非打破不可：
+
+| 场景 | 为什么要打破 |
+| --- | --- |
+| **SPI（如 JDBC 驱动）** | 核心类 `DriverManager` 在 Bootstrap 里，它要加载我们 classpath 里的 `com.mysql.cj.jdbc.Driver`，父加载器根本看不见，所以用**线程上下文类加载器**反向找 |
+| **Tomcat** | 一个 Tomcat 部署多个 web 应用，每个应用一个 `WebappClassLoader`，**自己先加载**，保证应用之间不串类 |
+| 热部署 / OSGi | 想让同一个类能被重新加载、多版本共存 |
+
+> 记住：打破双亲委派的核心手段是**自定义加载器里重写 `loadClass`**（不往上委派），或者用**线程上下文类加载器**。
+
+## 四、Class.forName 和 loadClass 的区别
+
+这是最常被问的一个点，区别就在**要不要初始化**：
+
+```java
+Class.forName("InitDemo");                                  // 加载 + 链接 + 初始化（静态块会执行）
+Class.forName("InitDemo", false, cl);                       // false = 不初始化
+cl.loadClass("InitDemo");                                   // 只加载，不初始化
+```
+
+上面用到的 `InitDemo` 是个专门看初始化的类：
+
+```java
+public class InitDemo {
+    static {
+        System.out.println("   [InitDemo 静态代码块执行] → 说明这个类被初始化了");
+    }
+
+    public static int value = 42;
+}
+```
+
+实测（先 `forName` 再 `forName(false)`）：
+
+```
+调用 Class.forName("InitDemo")：
+   [InitDemo 静态代码块执行] → 说明这个类被初始化了
+调用 Class.forName(名字, false, 加载器)：
+   （没有输出，说明没初始化）
+两次拿到的是不是同一个 Class 对象：true
+```
+
+那么老代码里 `Class.forName("com.mysql.cj.jdbc.Driver")` 为什么要这么写？因为驱动类里有静态代码块，**初始化时把自己注册进 DriverManager**：
+
+```java
+public class Driver extends NonRegisteringDriver {
+    static {
+        DriverManager.registerDriver(new Driver());   // 就是这一句
+    }
+}
+```
+
+## 五、类加载相关的坑
+
+| 现象 | 原因 |
+| --- | --- |
+| `ClassNotFoundException` | **显式**加载（`forName` / `loadClass`）时找不到 class 文件：jar 没引入、路径写错、类名拼错 |
+| `NoClassDefFoundError` | **隐式**加载失败：编译时有、运行时没了；或者静态初始化块抛异常导致类初始化失败（版本冲突最常见） |
+| `ClassCastException: cannot be cast` | 同一个类被**两个不同的 ClassLoader** 加载了，产生两个 Class 对象，互相不认 |
+| 静态变量值"不对" | 类被不同加载器加载了两次，各有一份静态变量 |
+
+> 一句话总结：**类加载器 + 类全限定名 = 唯一确定一个类**。加载器不同，同一个类也是"两个类"。
+
+
+
+接下来再搞懂三件事：
 1. **反射**：框架怎么在运行时创建对象、调用方法。
 2. **注解**：框架怎么知道你写了 `@Controller`、`@RequestMapping`。
 3. **HTTP/Web**：请求和响应到底长什么样，SpringMVC 在中间做了什么。
-# 一、反射的本质：框架的“运行时操作能力”
+尤其是第23点，懂了，可以更容易理解SpringMVC以及真实的请求交互是什么样的
+不懂？不懂至少3要看懂，不然F12看网络你都看不懂！
+
+
+# 反射的本质：框架的“运行时操作能力”
 
 ## 1. 反射是什么？
 
@@ -102,7 +309,7 @@ MyBatis：
 
 ---
 
-# 二、注解的本质：注解是接口，反射是读取器
+# 注解的本质：注解是接口，反射是读取器
 
 ## 1. 注解不是魔法
 
@@ -207,7 +414,7 @@ SpringMVC 的注解基本都是 `RUNTIME`，否则框架读不到。
 
 ---
 
-# 三、写一个迷你 SpringMVC：理解反射和注解
+# 写一个迷你 SpringMVC：理解反射和注解（可跳过）
 
 我们定义三个注解：
 
@@ -343,9 +550,10 @@ save: 张三, 18
 
 ---
 
-# 四、HTTP/Web 基础，不要背，要观察
+# HTTP/Web 基础
 
-你之前觉得响应头很虚，是因为你只看文字。正确学法是：**发请求，看报文，改代码，再看报文**。
+虽然之前讲过一篇，但是这里又顺便复习一下。
+接下来用真实的具体数据带你看看：**发请求，看报文，改代码，再看报文**。
 
 ## 1. HTTP 请求长什么样
 **请求数据分为3部分：**
@@ -499,7 +707,7 @@ public String me(HttpSession session) {
 
 ---
 
-# 五、把反射、注解、HTTP、SpringMVC 串起来
+# Fin： 把反射、注解、HTTP、SpringMVC 串起来
 
 现在看 SpringMVC 启动和请求过程：
 
@@ -528,7 +736,7 @@ public String me(HttpSession session) {
 
 所以：
 
-> `@Controller`、`@RequestMapping`、`@RequestParam`、`@RequestBody`、`@ResponseBody` 都不是魔法，全是“注解 + 反射 + HTTP 报文”的组合。
+> `@Controller`、`@RequestMapping`、`@RequestParam`、`@RequestBody`、`@ResponseBody` 全只是“注解 + 反射 + HTTP 报文”的组合。
 
 ---
 

@@ -1,4 +1,4 @@
-
+# 快速了解SpringBoot
 SpringBoot是由Pivotal团队提供的全新框架，其设计目的是**简化Spring应用的初始搭建以及开发过程**
 **特点：**
 (1)快速开发spring应用的框架
@@ -16,8 +16,15 @@ SpringBoot是由Pivotal团队提供的全新框架，其设计目的是**简化S
 4.导入所需的子依赖
 5.定义项目启动类
 6.定义核心配置文件
-![[Pasted image 20260919151949.png|434]]
+
+先看一张真实的单模块项目内部的结构
+![[Pasted image 20261213004258.png]]
+
+> 单看这张图，你能总结出什么规律吗？
+
 ## pom导入 parent  和 dependency
+富集 SpringBoot 启动依赖主要控制 SpringBoot 的版本
+下面是服务器启动依赖
 ```xml
 <parent>  
     <!--从父亲那里继承过来springboot启动信息-->  
@@ -59,11 +66,10 @@ public class Application {
     }  
 } 
 ```
-
 resources 创建 application.yml 
 	server post:端口号
 ## 扩展
-	SpringBootweb默认是采用了Tomcat服务器，Jetty比Tomcat更轻量级，可扩展性更强（相较于Tomcat），谷歌应用引擎（GAE）已经全面切换为Jetty，可以这样替换，先排除出web里面默认已经包含了这个Tomcat依赖，然后再加一个jetty
+SpringBootweb默认是采用了Tomcat服务器，Jetty比Tomcat更轻量级，可扩展性更强（相较于Tomcat），谷歌应用引擎（GAE）已经全面切换为Jetty，可以这样替换，先排除出web里面默认已经包含了这个Tomcat依赖，然后再加一个jetty
 ```xml
 <dependencies>
     <dependency>
@@ -85,7 +91,9 @@ resources 创建 application.yml
 </dependencies>
 
 ```
-
+# test注解依赖
+用于测试代码，不用在项目文件夹里面创建测试类
+但是测试文件夹要和项目文件夹保持同级喽
 ```xml
 测试类依赖
 <dependency>  
@@ -114,7 +122,7 @@ public class Test1 {
 }
 ```
 
-**实例类构建和数据处理**
+# 实例类构建和数据处理(Pojo,Domain)
 ```xml
 <dependency>  
     <groupId>org.projectlombok</groupId>  
@@ -122,15 +130,30 @@ public class Test1 {
     <optional>true</optional>  
 </dependency>
 ```
-![[Pasted image 20260919102732.png|693]]
 
+```java
+@Data//一个注解帮你写好Java原生的get set tostring 方法重写
+
+@NoArgsConstructor//无参构造方法
+
+@AllArgsConstructor//全参构造方法
+
+@Component//注册为bean对象
+@ConfigurationProperties(prefix = "student")//根据前缀获取配置文件中的数据并注入到属性中
+public class Student {
+
+	//属性注入 基本类型 String
+	//只能注入单个数据
+	//@Value("${student.name}")
+	private String name;
+	//@Value("${student.age}")
+	private int age;
+
+}
+```
 
 # SpringBoot 加 Mybatis
 
-
-![[Pasted image 20260919120259.png|962]]
-![[Pasted image 20260919120351.png|916]]
-![[Pasted image 20260919201116.png|268]]
 ## ==依赖==
 ```xml
 <parent>  
@@ -206,12 +229,12 @@ spring:
   datasource:  
     driver-class-name: com.mysql.cj.jdbc.Driver  
     url: jdbc:mysql://localhost:3306/数据库具体名称?serverTimezone=UTC  
-    username: root  
+    username: root  # 这2个也一定要填你自己的,我这里是示例
     password: 123456  
     type: com.alibaba.druid.pool.DruidDataSource  
   
 mybatis:  
-  mapper-locations: classpath:com/itgaohe/mapper/*.xml  
+  mapper-locations: classpath:com/itgaohe/mapper/*.xml  # 路径不要搞错
   type-aliases-package: com.itgeohe.pojo  
   configuration:  
     map-underscore-to-camel-case: true  
@@ -240,7 +263,6 @@ public class User {
 }
 ```
 
-
 ## ==resources里的映像Usermapper.xml==
 ```xml
 <?xml version="1.0" encoding="UTF-8" ?>  
@@ -261,20 +283,85 @@ public class User {
 </mapper>
 ```
 
-## DUSA
-对于单个要传图=入的值 可以直接定义 
+## IDUS串讲（增删改查）
+开始查库吧~~
+## 对于单个要传入的值 
+可以直接定义 
 但是面对多个变量时 用@Param（）起别名 用于区分
 \#{ }里面的内容就起到接受传入的值替代的作用 和@Param（）起的别名一致
-![[Pasted image 20260920184712.png]]
-![[Pasted image 20260920185104.png]]
+```java
+//多条件查询：多个参数必须用 @Param("名字") 起别名，
+//起什么名字，XML 里的 #{名字} 就要写什么
+List<Brand> getConditions(@Param("status") int status,
+                          @Param("companyName") String companyName,
+                          @Param("brandName") String brandName);
+```
+```xml
+<select id="getById2" resultType="com.itgaohe.pojo.Brand">
+    select * from tb_brand
+    <!-- &lt; 小于   &gt; 大于 -->
+    where id &lt;![CDATA[<]]> #{id}
+</select>
 
-对于多条件查询 有时候不一定对每个条件都有筛选
+<select id="getConditions" resultType="com.itgaohe.pojo.Brand">
+    select * from tb_brand
+    where status = #{status}
+      and company_name = #{companyName}
+      and brand_name = #{brandName}
+</select>
+```
+
+> 对照着看：接口里 `@Param("status")` 起的名字，就是 XML 里 `#{status}` 用的名字，两边必须一模一样。
+
+## 对于多条件查询
+有时候不一定对每个条件都有筛选
 可以用if 判断来合理拼接不同情况的sql语句
-![[Pasted image 20260920192516.png]]
+```xml
+<select id="getAliveCon" resultType="com.itgaohe.pojo.Brand">
+    select * from tb_brand
+    <where>
+        <if test="status != null">
+            and status = #{status}
+        </if>
+        <if test="brandName != null and brandName != ''">
+            and brand_name like concat('%', #{brandName}, '%')
+        </if>
+        <if test="companyName != null and companyName != ''">
+            and company_name like concat('%', #{companyName}, '%')
+        </if>
+    </where>
+</select>
+```
 
-如果也是面对多条件筛选 但是只能选择一个筛选条件 不能叠加
+> `<where>` 会自动处理开头的 `and`/`or`：第一个命中的条件会把它前面的 `and` 去掉，一个条件都没命中时连 `where` 都不拼。
+
+> 原图里 `company_name` 那行多写了一个 `=`（`company_name = like ...`），是笔误，SQL 跑不通，这里已经改掉了。
+
+## 如果也是面对多条件筛选 
+但是只能选择一个筛选条件 不能叠加
 就用when 类似if ，if else  和 switch case 
-![[Pasted image 20260920193712.png]]
+```xml
+<!-- 单个条件动态 sql：只能在几个条件里选一个，不能用 and 叠加 -->
+<select id="getSingleCon" resultType="com.itgaohe.pojo.Brand">
+    select * from tb_brand
+    <where>
+        <choose>
+            <when test="status != null">
+                status = #{status}
+            </when>
+            <when test="brandName != null and brandName != ''">
+                brand_name like concat('%', #{brandName}, '%')
+            </when>
+            <when test="companyName != null and companyName != ''">
+                company_name like concat('%', #{companyName}, '%')
+            </when>
+        </choose>
+    </where>
+</select>
+```
+
+> `<choose>` 就是 Java 里的 `switch`，`<when>` 是 `case`，从上往下匹配，**只执行第一个命中的**；都没命中就什么都不拼（相当于没有 case 的 switch）。
+
 面对特殊可以反复用的语句 可以封装为sql段 直接调用
 ```xml
 <select id="selectid" resultType="com.itgaohe.pojo.IDuser">  
@@ -286,12 +373,40 @@ public class User {
 ```
 
 添加用简单了 注意接受传入的值就行
-![[Pasted image 20260920200602.png]]
+```xml
+<!-- 新增数据：
+     useGeneratedKeys="true" → 让 MyBatis 拿到数据库生成的自增主键
+     keyProperty="id"        → 把这个主键值赋回实体类的哪个属性 -->
+<insert id="add" useGeneratedKeys="true" keyProperty="id">
+    insert into tb_brand(brand_name, company_name, ordered, description, status)
+    values (#{brandName}, #{companyName}, #{ordered}, #{description}, #{status})
+</insert>
+```
 
-  批量删除
+> 加了这两个属性之后，插入完成，传进来的那个 Brand 对象的 id 就被赋上值了，后面要用主键（比如插入关联表）直接 `brand.getId()` 就行。
+
+## 批量删除
+  
   假如数组中的id数据是{1,2,3}，那么拼接后的sql语句就是：
   delete from tb_brand where id in (1,2,3);
-![[Pasted image 20260920201541.png]]
+```xml
+<!-- 根据 id 删除 -->
+<delete id="deleteById">
+    delete from tb_brand where id = #{id}
+</delete>
+
+<!-- 批量删除：最终拼成 where id in (1,3,5) -->
+<delete id="deleteByIds">
+    delete from tb_brand
+    where id in
+    <foreach collection="ids" separator="," open="(" close=")" item="id">
+        #{id}
+    </foreach>
+</delete>
+```
+
+> `<foreach>` 四个属性：`collection` 要遍历的集合名（和 `@Param("ids")` 对上）、`item` 每次循环的元素名、`separator` 分隔符、`open`/`close` 包起来的符号。
+
 ```java
 /**
   * 批量删除
@@ -300,8 +415,7 @@ public class User {
 void deleteByIds(@Param("ids")int[] ids);
 void deleteByIds(@Param("ids")List<Integer> ids);
 ```
-Mybatis 接口方法中可以接收各种各样的参数，如下：
-
+## Mybatis 接口方法中可以接收各种各样的参数，如下：
 - 多个参数 **@Param("")**
 - 单个参数：单个参数又可以是如下类型
     - POJO 类型
@@ -312,7 +426,8 @@ Mybatis 接口方法中可以接收各种各样的参数，如下：
     - 其他类型int double ....
 ==之前讲了@Param（）传入多对象
 还可以Map和POJO最常用：==
-多个参数属于同一个对象：直接传 POJO
+多个参数属于同一个对象：直接
+## 传 POJO实体类
 比如新增品牌，参数都是 Brand 的属性：
 `int add(Brand brand);`
 ```java
@@ -358,7 +473,7 @@ brand.setCompanyName("张三公司");
 mapper.add(brand);
 ```
 
-临时多个参数：用 Map
+## 临时多个参数：用 Map
 不想定义 POJO 时可以用 Map：
 ```java
 int add2(Map<String, Object> map);
@@ -380,7 +495,24 @@ mapper.add2(map);
 ```
 这里 `#{}` 里写的是 **Map 的 key**。
 
+
+##  嵌套结果集
+但是实际返回时另一个表是一堆值我们定义的是一个类名 不匹配
+可以在映像xml里定义嵌套结果集   mapper里面
+通过id来查找User对应的Book
+下面放一张真实的图片体会:
+![[Pasted image 20260922192937.png|797]]
+```xml
+<select id="selectUserAndBooks" resultMap="userBook"> 和图上Map的id对应
+    SELECT 
+        u.id AS uid, u.username, u.password, u.gender, u.addr,
+        b.id AS bid, b.name, b.type, b.description
+    FROM user u
+    LEFT JOIN book b ON u.#{id} = b.uid
+</select>
+```
 ## 多表查询
+### 数据如何设计？
 主要难点是java对数据库返回值的接受如何设计
 
 Mybatis有自动类型转换：
@@ -411,23 +543,8 @@ public class User {
     // ||一个主键对应返回多个关联表 private List<Book> book; 
 }
 ```
-但是实际返回时另一个表是一堆值 我们定义的是一个类名 不匹配
-可以在映像xml里定义嵌套结果集   mapper里面
-通过id来查找User对应的Book
-![[Pasted image 20260922192937.png|797]]
-```xml
-<select id="selectUserAndBooks" resultMap="userBook"> 和图上Map的id对应
-    SELECT 
-        u.id AS uid, u.username, u.password, u.gender, u.addr,
-        b.id AS bid, b.name, b.type, b.description
-    FROM user u
-    LEFT JOIN book b ON u.#{id} = b.uid
-</select>
-```
+### 多表查询到底怎么写？
 
-### 多表查询进阶补充
-
-> 承接图的笔记：
 > `private Book book;` 属于一对一（或多对一）。
 > 如果返回的是一堆值，如 `private List<Book> bookList;`，则需要处理**一对多**。
 
@@ -467,7 +584,7 @@ public class User {
 </select>
 ```
 
-> [!tip] Obsidian Callout 小细节
+> [!tip] 小细节
 > 注意列名冲突问题：`user` 表有 `id`，`book` 表也有 `id`。所以在 SQL 中必须给它们起别名（如 `u.id AS uid`, `b.id AS bid`），并在 `<id>` 或 `<result>` 中与 `column` 属性对应。如果不别名，MyBatis 可能会错误映射（尤其是两表主键名同为 `id` 时）。
 
 #### 2. 多对多 (Many-to-Many)

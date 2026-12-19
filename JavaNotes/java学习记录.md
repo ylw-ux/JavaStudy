@@ -142,7 +142,16 @@ for(int i = 0;i<lll.length;i++){
 ![[Pasted image 20260530204605.png]]
 # 三元运算符
 ![[Pasted image 20260530205557.png]]
+表达式就是条件
 
+| 符号      | 作用    | 说明                      |
+| ------- | ----- | ----------------------- |
+| 表达式?a:b | 三元运算符 | 如果表达式成立则返回值a,如果不成立则返回值b |
+
+运算规则：
+首先计算关系表达式的值
+如果值为true，表达式1的值就是运算结果
+如果值为false，表达式2的值就是运算结果
 # 类
 
 
@@ -1042,10 +1051,10 @@ Java 里的“流（Stream）”其实指两个完全不同的东西：
 
 ##  核心分类（四大抽象基类，必须刻在脑子里）
 
-| 分类维度 | 字节流（8位，万能，处理任何文件） | 字符流（16位，专门处理文本文件） |
-| :--- | :--- | :--- |
-| **读（输入）** | `InputStream` | `Reader` |
-| **写（输出）** | `OutputStream` | `Writer` |
+| 分类维度      | 字节流（8位，万能，处理任何文件） | 字符流（16位，专门处理文本文件） |
+| :-------- | :---------------- | :---------------- |
+| **读（输入）** | `InputStream`     | `Reader`          |
+| **写（输出）** | `OutputStream`    | `Writer`          |
 
 **记忆口诀**：操作图片/视频/音频用 `字节流`（后缀是 `Stream`）；操作纯文本（.txt/.java）用 `字符流`（后缀是 `Reader/Writer`）。
 
@@ -1324,28 +1333,86 @@ password=123456
 url = jdbc:mysql://localhost:3306/test  
 version: 2.0
 ```
-#  线程
-## 并发和并行
+
+# 并发和并行
 并发：指两个或多个事件在同一时间间隔内发生。这些事件宏观上是同时发生的，但微观上是交替发生的。
 并行：指两个或多个事件在同一时刻同时发生。
-并发 VS 并行
-eg：假设小渣和老渣每人有两个女朋友。任务1：和一号约会；任务2：和二号约会...
-进程和线程
-进程：就是操作系统中正在运行的一个应用程序。
-线程：就是应用程序中做的事情。比如：360软件中的杀毒，扫描木马，清理垃圾。
+**并发 VS 并行**
+
+用「食堂打饭」来理解：
+
+- **并发**：食堂只开一个窗口，一个阿姨同时招待两队人。她先给 A 队打一勺，再给 B 队打一勺，来回切换 —— 宏观上看两队都在往前走，微观上是**交替**进行的。
+- **并行**：食堂开两个窗口，两个阿姨各管一队，同一时刻都在打饭 —— 这是**真正的同时**。
+
+对应到 Java 线程：
+
+| | 并发 | 并行 |
+| --- | --- | --- |
+| 是否真同时执行 | 不是，是快速交替 | 是，真正同时 |
+| 硬件前提 | 单核 CPU 也能并发（靠时间片轮转） | 必须多核 / 多 CPU |
+| 类比 | 一个阿姨来回给两队打饭 | 两个阿姨各管一队 |
+| 线程例子 | 单核上跑两个线程 | 双核上各跑一个线程 |
+
+> 一句话记住：**并发是「交替着做」，并行是「同时做」**。
+> 并发在单核上也能发生，并行必须有多个核；**并行一定属于并发，并发不一定是并行**。
+
+顺带看看自己电脑有几个逻辑核心，能不能真的并行：
+
+```java
+System.out.println("逻辑核心数：" + Runtime.getRuntime().availableProcessors());
+```
+
+> 我这里跑出来是 **32 个逻辑核心**（这台机器同时最多能真正并行 32 个线程）。
+
+# 进程和线程
+进程：正在运行的一个程序实例，有自己独立的内存空间。
+线程：进程里的一个执行单元（执行流），有自己的栈和程序计数器，但和同进程的其他线程共享内存。
+- "杀毒、扫木马、清理垃圾"是**任务**，是交给线程去执行的事情，不是线程本身。
+	比如 进程是正在运行的程序（有独立内存）；线程是进程里的执行单元，一个进程可以有多个线程，它们共享进程内存。
+	360 里的杀毒、清理垃圾这些任务，就是分别交给不同线程去干的。
 ## 生命周期
 
-![[Pasted image 20260901163321.png|825]]
+线程的生命周期，按**操作系统的经典模型**是 5 个状态（注意：图里说的"运行"不是 Java 线程状态，Java 里"就绪 + 运行"都算 `RUNNABLE`）：
+
+```
+新建（创建线程对象）
+   │ start()
+   ▼
+就绪（有执行资格、没有执行权） ◀──────────── 阻塞结束 / 时间到 / 拿到锁 / 被 notify
+   │ 抢到 CPU 执行权         ▲
+   ▼                        │ 其他线程抢走 CPU 执行权
+运行（有执行资格、有执行权） ───┘
+   │ run() 结束                    │ sleep() / 等锁 / wait()
+   ▼                               ▼
+死亡（线程死亡，变成垃圾）        阻塞（没有执行资格、没有执行权）
+```
+![[Pasted image 20261206003249.png]]
+再细一点，Java 里真正能看到的是 **6 种状态**（`Thread.State` 枚举）：
+
+| Java 状态 | 对应上面的图 | 什么时候进这个状态 | 怎么出去 |
+| --- | --- | --- | --- |
+| `NEW` | 新建 | `new Thread()` 之后、`start()` 之前 | 调用 `start()` |
+| `RUNNABLE` | 就绪 + 运行 | 已启动，正在等 CPU 或正在跑 | 抢到时间片就执行 |
+| `BLOCKED` | 阻塞（等锁） | 等 `synchronized` 锁 | 拿到锁 |
+| `WAITING` | 等待 | 调用 `wait()` / `join()` / `park()` | 被 `notify()` / `notifyAll()` 唤醒，或目标线程结束 |
+| `TIMED_WAITING` | 计时等待 | 调用 `sleep(ms)` / `wait(ms)` / `join(ms)` | 时间到，或被提前唤醒 |
+| `TERMINATED` | 死亡 | `run()` 执行结束 | 不可逆 |
+
+> 图底部那个问题：**sleep 时间到了，会立马执行下面的代码吗？**
+> 不会。时间到了只是**回到就绪状态**，还要重新抢到 CPU 执行权，才能真正往下执行。
 
 
-![[Pasted image 20260901163447.png|903]]
+
+
 # 多线程的三种实现方法
 
+```text
 //多线程实现方式 ：
 //
 //继承Thread类  extends Thread 重写run方法 给Thread执行  
 //实现Runnable接口 重写run方法 给Thread执行  
 //实现Callable接口 重写call方法 加 FutureTask中转  给Thread执行  
+```
 
 thread类可以理解为我们线程的执行者，当然我们可以单独去调用它本身，也可以结合Runnable和Callable来混合使用
 
@@ -1353,7 +1420,7 @@ Runnable 和 Callable他们就不能单独使用，他们更像是线程的任�
 我们在里面写好了我这个线程要做哪些事情，然后再去Thread类（或者线程池）去执行
 ## Thread类--线程任务实现者
  ```java
- public class thread extends Thread{  
+ public class MyThread extends Thread{  
     @Override  
     public void run() {  
         for(int i=0;i<5;i++){  
@@ -1385,6 +1452,7 @@ public class MyRUn implements  Runnable {
 ```
 ==Call==带返回值版的Runnable
 ```java
+import java.util.concurrent.Callable;
 public class Mycall implements Callable<String> {  //可以定义泛型，就是返回值的类型
     @Override  
     public String call() throws Exception {  
@@ -1398,11 +1466,14 @@ public class Mycall implements Callable<String> {  //可以定义泛型，就是
 ```
 ==调用实现==
  ```java
- public class Text extends  thread{  
-    static void main(String[] args) throws ExecutionException, InterruptedException {  
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+
+public class Text {
+    public static void main(String[] args) throws ExecutionException, InterruptedException {  
         //普通Thread，直接使用
-        thread thread = new thread();  
-        thread.setName("MyThread111");  //为线程重命名
+        MyThread myThread = new MyThread();  
+        myThread.setName("MyThread111");  //为线程重命名
   
 		//Runnable 利用Thread调用
         MyRUn myRUn = new MyRUn();  
@@ -1415,21 +1486,21 @@ public class Mycall implements Callable<String> {  //可以定义泛型，就是
         Thread thread1 = new Thread(futureTask, "操作工");  
         thread1.setName("callable");  
 		
-		//设置线程的优先级，数字越小越优先，越大越靠后，范围1~10
-        thread.setPriority(10);  
+		//设置线程的优先级：数字越大越优先，范围 1~10（1 最低、5 默认、10 最高）
+		//它只是给调度器的“提示”，不保证谁先执行
+        myThread.setPriority(10);   // 10 = 最高  
         thread1.setPriority(1);  
   
 		//开启线程
-        thread.start();  
+        myThread.start();  
         thread1.start();  
         thread2.start();  
 		
 		
 		//获取返回 输出
-        if(futureTask.get() != null){  
-            String rul = futureTask.get();  
-            System.out.println(rul);  
-        }  
+        // get() 会阻塞，直到 call() 执行完并返回结果
+        String result = futureTask.get();
+        System.out.println("Callable 返回：" + result);
     }  
 }
  ```
@@ -1439,7 +1510,17 @@ public class Mycall implements Callable<String> {  //可以定义泛型，就是
     如果计算太久，容易导致程序假死，建议用 `future.get(2, TimeUnit.SECONDS)` 设置超时。
 
 ## 核心区别
-![[Pasted image 20260901165630.png|922]]
+三者核心区别（面试常问 + 开发必知）：
+
+| 对比项      | Thread（继承）               | Runnable（实现）                   | Callable（实现）                     |
+| -------- | ------------------------ | ------------------------------ | -------------------------------- |
+| 核心方法     | `run()`                  | `run()`                        | `call()`                         |
+| 有没有返回值   | 没有                       | 没有                             | 有（通过泛型指定）                        |
+| 能不能抛受检异常 | NO                       | NO                             | YES                              |
+| 资源占用     | 较重（它本身就是线程对象）            | 较轻（只是个任务接口）                    | 较轻（只是个任务接口）                      |
+| 启动方式     | `new MyThread().start()` | `new Thread(runnable).start()` | `new Thread(futureTask).start()` |
+| 设计原则     | 不推荐（Java 单继承，占了继承名额）     | 推荐（任务和线程解耦）                    | 推荐（需要返回值时用）                      |
+
 
 
 # 线程锁---线程安全保护
@@ -1452,35 +1533,7 @@ public class Mycall implements Callable<String> {  //可以定义泛型，就是
 - `synchronized(类名.class)` 锁的是 **“这个类的模板（Class对象）”**（好比**整栋楼的大门门禁卡**）。
 > **重点理解**：房门的钥匙（this）**管不了**大门门禁（class）；同样，大门门禁（class）**也管不了**具体的房门钥匙（this）。它们俩是两套独立的系统！
 
-就看我们之前的Runnable。我创建两个不同的类，
-我对Myrun1施加了synchronized(this)，对Myrun2施加了synchronized(类名.class)
-
-```java
-public static void main(String[] args) throws InterruptedException {
-		//创建一个对象，然后后面两个线程使用这一个对象
-		Myrun1 LockThis= new Myrun1();
-		new Thread(LockThis, "线程A").start();
-		new Thread(LockThis,"线程B").start();
-		//此时这两个线程调用的是同一个对象，但是它又施加了this，所以无法同时运行,会排队执行
-		        
-        Thread.sleep(100); // 等上面先跑起来
-        
-        System.out.println("========= 关键分界线 =========");
-	    // 关键：创建 2 个不同的 Myrun1 对象
-        // 两个线程传的是不同对象 -> 有两把 this 锁 -> 不会互斥，会同时执行！
-        new Thread(new Myrun1(), "线程C").start();
-        new Thread(new Myrun1(), "线程D").start();
-        
-        Thread.sleep(100);
-        
-        System.out.println("\n========== 场景3：测试 Class 锁（全局唯一） ==========");
-        // 类锁只有一个，无论传多少个对象，都会排队执行
-        //这里的操作就是我调了Myrun2的两个实例，
-        //但是他们都是由Myrun2这个类实现的，对于这同一个类来讲，无论它有多少个实例，它最后都只能去依次运行
-        new Thread(new Myrun2(), "线程E").start();
-        new Thread(new Myrun2(), "线程F").start();
-    }
-```
+下面用一个完整例子验证：`LockThis` 用 `synchronized(this)`，`LockClass` 用 `synchronized(LockClass.class)`，分三个场景看谁跟谁互斥。
 
 ```java
 import java.util.concurrent.TimeUnit;
@@ -1532,7 +1585,7 @@ public class LockTest {
         new Thread(sameObject, "线程A").start();
         new Thread(sameObject, "线程B").start();
         
-        Thread.sleep(3000); // 等上面跑完
+        Thread.sleep(4500); // 两个线程各睡 2s，共 4s，等够才不会串场
         
         System.out.println("\n========== 场景2：测试 this 锁（不同对象） ==========");
         // 关键：创建 2 个不同的 LockThis 对象
@@ -1540,7 +1593,7 @@ public class LockTest {
         new Thread(new LockThis(), "线程C").start();
         new Thread(new LockThis(), "线程D").start();
         
-        Thread.sleep(3000);
+        Thread.sleep(4500);
         
         System.out.println("\n========== 场景3：测试 Class 锁（全局唯一） ==========");
         // 类锁只有一个，无论传多少个对象，都会排队执行
@@ -1550,8 +1603,8 @@ public class LockTest {
 }
 ```
 # 针对方法的来讲
-如果要实现this，就是在方法名上面加synchronized
-如果是要实现针对xxx.class，那就是加上static synchronized
+如果要实现 this 锁，就在**方法声明前（修饰符位置）**加 `synchronized`
+如果要针对 xxx.class（类锁），就加 `static synchronized`
 # wait和notify（等待和唤醒）
 针对被当做锁的对象操作的方法
 ```java
@@ -1561,7 +1614,11 @@ Object lock = new Object();
 // 线程A 执行这段代码
 synchronized (lock) {
     System.out.println("A 进来了");
-    lock.wait();   // ① 线程A停在这里，并且释放了锁
+    try {
+        lock.wait();   // ① 线程A停在这里，并且释放了锁
+    } catch (InterruptedException e) {   // wait() 会抛受检异常，必须处理
+        throw new RuntimeException(e);
+    }
     System.out.println("A 被唤醒了，继续执行"); // ④ 最后执行
 }
 
@@ -1572,14 +1629,25 @@ synchronized (lock) {
     System.out.println("B 执行完毕，准备释放锁");
 } // ⑤ B释放锁后，A才能重新抢到锁，继续执行
 ```
-总的来说，就是对锁锁住了之后，当前的线程就会停在那里，然后后面正在排队的也被同一个锁锁住的线程就被释放了，
-开始运行它的代码，假如第二个线程里面有释放的话，那么第二个线程就会去把线程给释放掉。
-但是如果此时第二个线程它本身还有代码没有执行完毕的话，那他就会先把他剩余的代码执行完毕，才会把当前线程交出来。然后A才能直行
-因为B还在执行，所以它正在占用这个线程。即使释放了线程A的锁，依然无法执行
+**用一句话概括就是：**
 
-锁等待会关闭锁线程里的任务暂停，释放出当前线程锁被释放线程不会立刻执行，需要等待有空余线程时才能继续执行
+- 线程 A 调 `wait()`：交出锁，进入等待队列，停在这儿。
+- 线程 B 拿到锁，执行自己的代码；它调 `notify()` 只是**把 A 标记成「可以醒了」**，并不会立刻把锁给 A。
+- B 必须**执行完自己整个 synchronized 代码块、真正释放锁**之后，A 才有机会重新竞争这把锁，抢到了才能继续执行。
+- 所以 `notify()` 之后，B 剩下的代码会先跑完，A 才「醒」过来 —— 这就是很多人觉得「叫醒了怎么没动」的原因。
 
-![[Pasted image 20260901174040.png|925]]
+> 注意：`wait()` / `notify()` 必须在**持有对应锁**的 `synchronized` 块里调用，否则抛 `IllegalMonitorStateException`。
+
+**终极梳理（哪些必须记，哪些知道就好）**
+
+| 知识点 | 掌握程度 | 备注 |
+| --- | --- | --- |
+| `wait()` 会释放锁，`sleep()` 不会释放锁 | **必须刻在脑子里** | 面试天天问，写错就死锁 |
+| `notify()` 只是"叫醒"，醒了还要重新抢锁 | **必须理解流程** | 决定了代码的执行顺序 |
+| `wait()` 必须放在 `while` 循环里 | **必须写进代码习惯** | 防止虚假唤醒，业界铁律 |
+| `notifyAll()` 和 `notify()` 的区别 | 知道就好 | `notify()` 随机叫醒一个，`notifyAll()` 叫醒全部；多数情况建议用 `notifyAll()`，避免"信号丢失" |
+| `wait(long timeout)` 带超时 | 知道就好 | 没人 `notify` 时，等够时间自己醒来，防止永久阻塞 |
+
 
 
 Wait会释放锁sleep不会释放锁。那么假如有两个线程，它们采用了同一个锁，第一个线程先去调用，然后它没有执行wait，而是执行了sleep。如果是wait，会把它当前的这个线程给释放出来，给第二个现在使用。但是sleep会不会呢
@@ -1589,16 +1657,17 @@ Wait会释放锁sleep不会释放锁。那么假如有两个线程，它们采�
 ```java
 ThreadPoolExecutor threadPool = new ThreadPoolExecutor(  
         2, //核心线程数
-        5,//临时线程3，五减二等于三.当我们的任务提交数大于核心加最大队列数时  
-        2,//等待时间单位数量  
+        5,//最大线程数 5，其中最多 3 个是临时线程（5-2）。核心线程满且队列也满之后，才会创建临时线程
+        2,//非核心线程空闲多久后销毁（配合下面的时间单位，这里是 2 分钟）  
         TimeUnit.MINUTES,  //时间单位
-        new ArrayBlockingQueue<>(10)//对列长度  
+        new ArrayBlockingQueue<>(10)//队列长度（最多排 10 个）  
         , Executors.defaultThreadFactory(),//线程创建的方式  
-        new ThreadPoolExecutor.AbortPolicy());//拒绝： 当我们的任务提交数大于临时线程加最大队列数时
+        new ThreadPoolExecutor.AbortPolicy());//拒绝策略：核心满 + 队列满 + 线程数已达 maximumPoolSize 才拒绝
 ```
 总的来说就是线程池里面有核心线程和临时线程，还有队列。我们任务传进来先交给核心线程，然后多余的任务放在队列里面排队等待，如果核心线程和队列都排完了，依旧有多余的任务，那么说明线程数不够，就开启更多线程，调用临时线程，如果连临时线程也不够的话，就是采用拒绝方法
 ```java
 MyRUn myRUn = new MyRUn();  //创建一个线程
 threadPool.submit(myRUn);   //交给线程池去
+threadPool.shutdown();   // 用完要关，否则核心线程一直活着，程序不会退出
 ```
 
